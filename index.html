@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дневник СМЭР</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            padding: 16px;
+            margin: 0;
+        }
+        h2 { font-size: 18px; margin-top: 20px; margin-bottom: 8px; }
+        h2:first-child { margin-top: 0; }
+        label { display: block; font-size: 14px; margin-bottom: 6px; color: var(--tg-theme-hint-color, #666); }
+        textarea, input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            color: var(--tg-theme-text-color, #000);
+            font-size: 15px;
+            margin-bottom: 12px;
+            font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 60px; }
+        .slider-group { margin-bottom: 16px; }
+        .slider-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+        .slider-val { color: var(--tg-theme-button-color, #3390ec); font-weight: bold; }
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--tg-theme-button-color, #3390ec);
+            height: 6px;
+            cursor: pointer;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>1. Ситуация</h2>
+    <label>Что произошло? Коротко и по фактам:</label>
+    <textarea id="situation" placeholder="Где, когда, кто и что сделал..."></textarea>
+
+    <h2>2. Автоматическая мысль</h2>
+    <label>Какие мысли возникли (дословно):</label>
+    <textarea id="thought" placeholder="Мысли или образы..."></textarea>
+    <input type="text" id="main_thought" placeholder="Самая тяжелая мысль">
+    
+    <div class="slider-group">
+        <div class="slider-header">
+            <span>Насколько я верю этой мысли:</span>
+            <span class="slider-val"><span id="val_belief">50</span>%</span>
+        </div>
+        <input type="range" id="belief" min="0" max="100" value="50" oninput="document.getElementById('val_belief').innerText = this.value">
+    </div>
+
+    <h2>3. Эмоция и её сила</h2>
+    <input type="text" id="emotion1" placeholder="Эмоция 1 (например: тревога)">
+    <div class="slider-group">
+        <div class="slider-header">
+            <span>Сила эмоции 1:</span>
+            <span class="slider-val"><span id="val_em1">50</span>%</span>
+        </div>
+        <input type="range" id="em1" min="0" max="100" value="50" oninput="document.getElementById('val_em1').innerText = this.value">
+    </div>
+
+    <input type="text" id="emotion2" placeholder="Эмоция 2 (необязательно)">
+    <div class="slider-group">
+        <div class="slider-header">
+            <span>Сила эмоции 2:</span>
+            <span class="slider-val"><span id="val_em2">0</span>%</span>
+        </div>
+        <input type="range" id="em2" min="0" max="100" value="0" oninput="document.getElementById('val_em2').innerText = this.value">
+    </div>
+
+    <h2>4. Реакция тела и поведение</h2>
+    <input type="text" id="body" placeholder="Что почувствовали в теле">
+    <input type="text" id="behavior" placeholder="Что в итоге сделали">
+
+    <h2>5. Разбор мысли (опционально)</h2>
+    <textarea id="facts_for" placeholder="Факты «ЗА» мысль"></textarea>
+    <textarea id="facts_against" placeholder="Факты «ПРОТИВ» мысли"></textarea>
+    <textarea id="alt_thought" placeholder="Альтернативная / точная мысль"></textarea>
+
+    <div class="slider-group">
+        <div class="slider-header">
+            <span>Вера в новую мысль:</span>
+            <span class="slider-val"><span id="val_new_belief">50</span>%</span>
+        </div>
+        <input type="range" id="new_belief" min="0" max="100" value="50" oninput="document.getElementById('val_new_belief').innerText = this.value">
+    </div>
+
+    <div class="slider-group">
+        <div class="slider-header">
+            <span>Сила прежней эмоции после разбора:</span>
+            <span class="slider-val"><span id="val_em_after">50</span>%</span>
+        </div>
+        <input type="range" id="em_after" min="0" max="100" value="50" oninput="document.getElementById('val_em_after').innerText = this.value">
+    </div>
+
+    <button class="submit-btn" onclick="sendData()">Сохранить в Obsidian</button>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Раскрываем окно на всю высоту
+
+        function sendData() {
+            const sit = document.getElementById('situation').value || '-';
+            const th = document.getElementById('thought').value || '-';
+            const m_th = document.getElementById('main_thought').value || '-';
+            const bel = document.getElementById('belief').value;
+            const em1_name = document.getElementById('emotion1').value || '-';
+            const em1_val = document.getElementById('em1').value;
+            const em2_name = document.getElementById('emotion2').value || '-';
+            const em2_val = document.getElementById('em2').value;
+            const body = document.getElementById('body').value || '-';
+            const behav = document.getElementById('behavior').value || '-';
+            const f_for = document.getElementById('facts_for').value || '-';
+            const f_ag = document.getElementById('facts_against').value || '-';
+            const alt = document.getElementById('alt_thought').value || '-';
+            const n_bel = document.getElementById('new_belief').value;
+            const em_aft = document.getElementById('em_after').value;
+
+            const result = `---
+tags: [кпт, дневник-мыслей, смэр]
+вера_в_мысль: ${bel}
+сила_эмоции_1: ${em1_val}
+сила_эмоции_2: ${em2_val}
+вера_в_новую_мысль: ${n_bel}
+сила_эмоции_после: ${em_aft}
+---
+
+### 1. Ситуация
+- ${sit}
+
+### 2. Автоматическая мысль
+- ${th}
+
+**Самая тяжелая мысль:** ${m_th}
+**Насколько я верю этой мысли:** ${bel}%
+
+### 3. Эмоция и её сила
+- **Эмоция 1:** ${em1_name} (${em1_val}%)
+- **Эмоция 2:** ${em2_name} (${em2_val}%)
+
+### 4. Реакция тела и поведение
+- **В теле:** ${body}
+- **Поведение:** ${behav}
+
+### 5. Разбор мысли
+- **Факты «ЗА» мысль:** ${f_for}
+- **Факты «ПРОТИВ» мысли:** ${f_ag}
+- **Альтернативная / точная мысль:** ${alt}
+
+**Вера в новую мысль:** ${n_bel}%
+**Сила прежней эмоции после разбора:** ${em_aft}%`;
+
+            // Копируем в буфер обмена и отправляем данные в бота
+            navigator.clipboard.writeText(result).catch(() => {});
+            tg.sendData(result);
+        }
+    </script>
+</body>
+</html>

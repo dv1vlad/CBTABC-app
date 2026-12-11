@@ -25,11 +25,11 @@
             background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
             color: var(--tg-theme-text-color, #000);
             font-size: 15px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             font-family: inherit;
         }
         textarea { resize: vertical; min-height: 60px; }
-        .slider-group { margin-bottom: 16px; }
+        .slider-group { margin-bottom: 14px; }
         .slider-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
         .slider-val { color: var(--tg-theme-button-color, #3390ec); font-weight: bold; }
         input[type="range"] {
@@ -37,6 +37,46 @@
             accent-color: var(--tg-theme-button-color, #3390ec);
             height: 6px;
             cursor: pointer;
+        }
+        .emotion-card {
+            padding: 12px;
+            border-radius: 10px;
+            background-color: var(--tg-theme-secondary-bg-color, #f9f9fb);
+            margin-bottom: 12px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+        }
+        .emotion-top {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .emotion-top input[type="text"] {
+            margin-bottom: 0;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+        }
+        .remove-btn {
+            background: #ff4d4f;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 36px;
+            height: 38px;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .add-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: transparent;
+            color: var(--tg-theme-button-color, #3390ec);
+            border: 1.5px dashed var(--tg-theme-button-color, #3390ec);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 12px;
         }
         .submit-btn {
             width: 100%;
@@ -73,23 +113,8 @@
     </div>
 
     <h2>3. Эмоция и её сила</h2>
-    <input type="text" id="emotion1" placeholder="Эмоция 1 (например: тревога)">
-    <div class="slider-group">
-        <div class="slider-header">
-            <span>Сила эмоции 1:</span>
-            <span class="slider-val"><span id="val_em1">50</span>%</span>
-        </div>
-        <input type="range" id="em1" min="0" max="100" value="50" oninput="document.getElementById('val_em1').innerText = this.value">
-    </div>
-
-    <input type="text" id="emotion2" placeholder="Эмоция 2 (необязательно)">
-    <div class="slider-group">
-        <div class="slider-header">
-            <span>Сила эмоции 2:</span>
-            <span class="slider-val"><span id="val_em2">0</span>%</span>
-        </div>
-        <input type="range" id="em2" min="0" max="100" value="0" oninput="document.getElementById('val_em2').innerText = this.value">
-    </div>
+    <div id="emotions-container"></div>
+    <button type="button" class="add-btn" onclick="addEmotion()">+ Добавить эмоцию</button>
 
     <h2>4. Реакция тела и поведение</h2>
     <input type="text" id="body" placeholder="Что почувствовали в теле">
@@ -116,21 +141,72 @@
         <input type="range" id="em_after" min="0" max="100" value="50" oninput="document.getElementById('val_em_after').innerText = this.value">
     </div>
 
-    <button class="submit-btn" onclick="sendData()">Сохранить в буфер обмена</button>
+    <button class="submit-btn" onclick="sendData()">Сохранить в Obsidian</button>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Раскрываем окно на всю высоту
+        tg.expand();
+
+        let emotionCounter = 0;
+
+        function addEmotion(defaultVal = 50) {
+            emotionCounter++;
+            const id = emotionCounter;
+            const container = document.getElementById('emotions-container');
+
+            const card = document.createElement('div');
+            card.className = 'emotion-card';
+            card.id = 'emotion-card-' + id;
+
+            const removeButtonHtml = container.children.length > 0 
+                ? '<button type="button" class="remove-btn" onclick="removeEmotion(' + id + ')" title="Удалить">×</button>' 
+                : '';
+
+            card.innerHTML = 
+                '<div class="emotion-top">' +
+                    '<input type="text" class="em-name" placeholder="Эмоция (например: тревога, стыд)">' +
+                    removeButtonHtml +
+                '</div>' +
+                '<div class="slider-group" style="margin-bottom: 0;">' +
+                    '<div class="slider-header">' +
+                        '<span>Сила эмоции:</span>' +
+                        '<span class="slider-val"><span id="val_em_' + id + '">' + defaultVal + '</span>%</span>' +
+                    '</div>' +
+                    '<input type="range" class="em-val" min="0" max="100" value="' + defaultVal + '" oninput="document.getElementById(\'val_em_' + id + '\').innerText = this.value">' +
+                '</div>';
+            container.appendChild(card);
+        }
+
+        function removeEmotion(id) {
+            const card = document.getElementById('emotion-card-' + id);
+            if (card) card.remove();
+        }
+
+        addEmotion(50);
 
         function sendData() {
+            const now = new Date();
+            const pad = function(n) { return String(n).padStart(2, '0'); };
+            const dateHeader = pad(now.getDate()) + '.' + pad(now.getMonth() + 1) + '.' + now.getFullYear();
+            const dateYaml = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+
             const sit = document.getElementById('situation').value || '-';
             const th = document.getElementById('thought').value || '-';
             const m_th = document.getElementById('main_thought').value || '-';
             const bel = document.getElementById('belief').value;
-            const em1_name = document.getElementById('emotion1').value || '-';
-            const em1_val = document.getElementById('em1').value;
-            const em2_name = document.getElementById('emotion2').value || '-';
-            const em2_val = document.getElementById('em2').value;
+
+            const cards = document.querySelectorAll('.emotion-card');
+            let yamlEmotions = '';
+            let bodyEmotions = '';
+
+            cards.forEach(function(card, index) {
+                const num = index + 1;
+                const name = card.querySelector('.em-name').value.trim() || '-';
+                const val = card.querySelector('.em-val').value;
+                yamlEmotions += 'сила_эмоции_' + num + ': ' + val + '\n';
+                bodyEmotions += '- **Эмоция ' + num + ':** ' + name + ' (' + val + '%)\n';
+            });
+
             const body = document.getElementById('body').value || '-';
             const behav = document.getElementById('behavior').value || '-';
             const f_for = document.getElementById('facts_for').value || '-';
@@ -139,44 +215,50 @@
             const n_bel = document.getElementById('new_belief').value;
             const em_aft = document.getElementById('em_after').value;
 
-            const result = `---
-tags: [кпт, дневник-мыслей, смэр]
-вера_в_мысль: ${bel}
-сила_эмоции_1: ${em1_val}
-сила_эмоции_2: ${em2_val}
-вера_в_новую_мысль: ${n_bel}
-сила_эмоции_после: ${em_aft}
----
-
-### 1. Ситуация
-- ${sit}
-
-### 2. Автоматическая мысль
-- ${th}
-
-**Самая тяжелая мысль:** ${m_th}
-**Насколько я верю этой мысли:** ${bel}%
-
-### 3. Эмоция и её сила
-- **Эмоция 1:** ${em1_name} (${em1_val}%)
-- **Эмоция 2:** ${em2_name} (${em2_val}%)
-
-### 4. Реакция тела и поведение
-- **В теле:** ${body}
-- **Поведение:** ${behav}
-
-### 5. Разбор мысли
-- **Факты «ЗА» мысль:** ${f_for}
-- **Факты «ПРОТИВ» мысли:** ${f_ag}
-- **Альтернативная / точная мысль:** ${alt}
-
-**Вера в новую мысль:** ${n_bel}%
-**Сила прежней эмоции после разбора:** ${em_aft}%`;
-
-            // Копируем в буфер обмена и отправляем данные в бота
-            navigator.clipboard.writeText(result).catch(() => {});
-            tg.sendData(result);
-        }
+            const lines = [
+                '---',
+                'date: ' + dateYaml,
+                'tags: [кпт, дневник-мыслей, смэр]',
+                'вера_в_мысль: ' + bel,
+                yamlEmotions.trim(),
+                'вера_в_новую_мысль: ' + n_bel,
+                'сила_эмоции_после: ' + em_aft,
+                '---',
+                '',
+                '# Запись от ' + dateHeader,
+                '',
+                '### 1. Ситуация',
+                '- ' + sit,
+                '',
+                '### 2. Автоматическая мысль',
+                '- ' + th,
+                '',
+                '**Самая тяжелая мысль:** ' + m_th,
+                '**Насколько я верю этой мысли:** ' + bel + '%',
+                '',
+                '### 3. Эмоция и её сила',
+                bodyEmotions.trim(),
+                '',
+                '### 4. Реакция тела и поведение',
+                '- В теле: ' + body,
+                '- Поведение: ' + behav,
+                '',
+                '### 5. Разбор мысли',
+                '- Факты «ЗА» мысль: ' + f_for,
+                '- Факты «ПРОТИВ» мысли: ' + f_ag,
+                '- Альтернативная / точная мысль: ' + alt,
+                '',
+                'Вера в новую мысль: ' + n_bel + '%',
+                'Сила прежней эмоции после разбора: ' + em_aft + '%'
+                ];
+                const result = lines.join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(result).catch(function() {});
+                }
+                if (tg && tg.sendData) {
+                tg.sendData(result);
+                }
+                }
     </script>
 </body>
 </html>
